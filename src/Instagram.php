@@ -16,9 +16,9 @@ class Instagram
     const MEDIA_URL_FORMAT = "https://graph.instagram.com/%s/media?fields=%s&limit=%s&access_token=%s";
     const MEDIA_FIELDS = "caption,id,media_type,media_url,thumbnail_url,permalink,children{media_type,media_url},timestamp";
 
-    private $client_id;
-    private $client_secret;
-    private $redirect_uri;
+    protected $client_id;
+    protected $client_secret;
+    protected $redirect_uri;
 
     /**
      * Indicates if Instagram Feed routes will be registered.
@@ -51,7 +51,7 @@ class Instagram
         return 'https://www.instagram.com/oauth/authorize/?' . http_build_query($parameters);
     }
 
-    private function redirectUriForProfile($profile_id)
+    protected function redirectUriForProfile($profile_id)
     {
         $base = Config::get('instagram-feed.base_url') ?: Config::get('app.url');
         $base = rtrim($base, '/');
@@ -98,9 +98,9 @@ class Instagram
     public function fetchMedia(AccessToken $token, $limit = 20)
     {
         $url = sprintf(
-            self::MEDIA_URL_FORMAT,
+            static::MEDIA_URL_FORMAT,
             $token->user_id,
-            urlencode(self::MEDIA_FIELDS),
+            urlencode(static::MEDIA_FIELDS),
             $this->getPageSize($limit),
             $token->access_code
         );
@@ -147,13 +147,17 @@ class Instagram
             return $response = SimpleClient::get($url);
         } catch (HttpException $e) {
             $response = $e->getResponse();
-            $error_type = $response['meta']['error_type'] ?? 'unknown';
-            if ($error_type === 'OAuthAccessTokenException') {
+            if ($this->isBadTokenResponse($response)) {
                 throw new BadTokenException('The token is invalid');
             } else {
                 throw $e;
             }
         }
+    }
+
+    protected function isBadTokenResponse($response): bool
+    {
+        return ($response['meta']['error_type'] ?? 'unknown') === 'OAuthAccessTokenException';
     }
 
     public function ignoreVideo($media)

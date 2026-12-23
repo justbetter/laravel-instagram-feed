@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
 
 class InstagramFeedServiceProvider extends ServiceProvider
 {
@@ -39,6 +40,13 @@ class InstagramFeedServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../database/migrations/create_instagram_basic_profile_table.php.stub' => App::databasePath('migrations/'.date('Y_m_d_His',
                         time()).'_create_instagram_basic_profile_table.php'),
+            ], 'migrations');
+        }
+
+        if (!$this->migrationAlreadyPublished($filesystem, '_change_instagram_feed_access_code_to_text.php')) {
+            $this->publishes([
+                __DIR__.'/../database/migrations/change_instagram_feed_access_code_to_text.php.stub' => App::databasePath('migrations/'.date('Y_m_d_His',
+                        time() + 1).'_change_instagram_feed_access_code_to_text.php'),
             ], 'migrations');
         }
 
@@ -70,7 +78,14 @@ class InstagramFeedServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->bind(Instagram::class, function () {
-            return new Instagram(Config::get('instagram-feed'));
+            $config = Config::get('instagram-feed');
+            $login = $config['login'] ?? 'instagram';
+
+            return match ($login) {
+                'instagram' => new Instagram($config),
+                'unified' => new UnifiedInstagram($config),
+                default => throw new InvalidArgumentException("Unknown Instagram login [{$login}], use \"instagram\" or \"unified\"."),
+            };
         });
     }
 }

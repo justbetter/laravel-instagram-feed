@@ -2,13 +2,26 @@
 
 return [
     /*
-     * The client_id from registering your app on Instagram
+     * How accounts are connected: 'instagram' for apps with "API setup with Instagram login",
+     * or 'unified' for apps with "API setup with Unified login".
+     */
+    'login' => 'instagram',
+
+    /*
+     * The id of the login configuration in the App Dashboard. Only used by the unified login.
+     */
+    'config_id' => null,
+
+    /*
+     * The client_id from registering your app on Instagram.
+     * With the unified login this is the Meta app id, not the Instagram app id.
      */
     'client_id'           => 'YOUR INSTAGRAM CLIENT ID',
 
     /*
      * The client secret from registering your app on Instagram,
      * This is not the same as an access token.
+     * With the unified login this is the Meta app secret.
      */
     'client_secret'       => 'YOUR INSTAGRAM CLIENT SECRET',
 
