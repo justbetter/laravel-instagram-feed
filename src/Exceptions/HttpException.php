@@ -23,9 +23,14 @@ class HttpException extends \Exception
             $response,
             sprintf(
                 "Http request to %s failed with a status of %d and error message: %s",
-                $url,  $status, $message
+                static::redact($url),  $status, static::redact($message)
             )
         );
+    }
+
+    protected static function redact(string $value): string
+    {
+        return preg_replace('/\b(access_token|client_secret|code)=[^&\s]*/', '$1=[redacted]', $value);
     }
 
     public function getResponse()
