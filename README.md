@@ -24,11 +24,15 @@ Meta offers two ways to connect an Instagram business or creator account. Look i
 ### Unified login
 
 1. Make sure the app is owned by a business portfolio.
-2. Create a configuration under **API setup with Unified login** with the `instagram_basic` permission and, if you can choose, a token that does not expire. Tokens of this login cannot be refreshed, so an expiring token means connecting the account again.
+2. Create a configuration under **API setup with Unified login** with the `instagram_basic` permission and, if you can choose, a token that does not expire. Tokens of this login cannot be refreshed, so an expiring token means connecting the account again. The package logs a warning with the expiry date when that is the case.
 3. Set `{APP_URL}/instagram/auth/callback` as the redirect URL of the configuration.
 4. Set `login` to `unified` and `config_id` to the ID of the configuration.
 
 The username of the profile must be the username of the Instagram account: it selects the account when several are shared during the login.
+
+### Switching an existing installation
+
+Connect every account again after changing `login`: tokens of one login do not work with the other. A token that Meta rejects as invalid is deleted, which leaves the feed empty until the account is connected again.
 
 ## Upgrading to 2.1
 

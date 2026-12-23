@@ -2,7 +2,9 @@
 
 namespace JustBetter\InstagramFeed;
 
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use JustBetter\InstagramFeed\Exceptions\AccessTokenRequestException;
 use JustBetter\InstagramFeed\Exceptions\AccountNotSharedException;
 
 class UnifiedInstagram extends Instagram
@@ -49,6 +51,17 @@ class UnifiedInstagram extends Instagram
             'redirect_uri' => $this->redirectUriForProfile($profile->id),
             'code' => $auth_request->get('code'),
         ]));
+
+        if (empty($token['access_token'])) {
+            throw new AccessTokenRequestException('The response of Meta does not contain an access token');
+        }
+
+        if (!empty($token['expires_in'])) {
+            Log::warning(sprintf(
+                'The Instagram token of "%s" expires on %s and cannot be refreshed. Connect the account again before that date, or choose a token that does not expire in the login configuration.',
+                $profile->username, now()->addSeconds((int) $token['expires_in'])->toDateString()
+            ));
+        }
 
         return array_merge($token, ['username' => $profile->username]);
     }

@@ -6,6 +6,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use JustBetter\InstagramFeed\AccessToken;
@@ -130,6 +131,51 @@ class UnifiedInstagramTest extends TestCase
         $this->get('instagram?code=TEST_CODE&state=STATE')->assertRedirect('failure');
 
         $this->assertFalse($profile->fresh()->hasInstagramAccess());
+    }
+
+    #[Test]
+    public function the_callback_fails_when_the_response_has_no_access_token()
+    {
+        Http::fake(['*' => Http::response('<html>')]);
+
+        $profile = $this->profileInLogin('example');
+
+        $this->get('instagram?code=TEST_CODE&state=STATE')->assertRedirect('failure');
+
+        $this->assertFalse($profile->fresh()->hasInstagramAccess());
+        Http::assertSentCount(1);
+    }
+
+    #[Test]
+    public function a_cancelled_login_does_not_request_a_token()
+    {
+        Http::fake();
+        $this->profileInLogin('example');
+
+        $this->get('instagram?error=access_denied&state=STATE')->assertRedirect('failure');
+
+        Http::assertNothingSent();
+    }
+
+    #[Test]
+    public function a_warning_is_logged_only_when_the_token_expires()
+    {
+        $this->travelTo('2026-01-01');
+        Log::spy();
+        Http::fake([
+            '*/oauth/access_token*' => Http::sequence()
+                ->push(['access_token' => 'TOKEN'])
+                ->push(['access_token' => 'TOKEN', 'expires_in' => 86400]),
+            '*/me/assigned_instagram_accounts*' => Http::response(['data' => [['id' => '1', 'username' => 'example']]]),
+        ]);
+
+        $profile = $this->profileInLogin('example');
+        $this->get('instagram?code=TEST_CODE&state=STATE')->assertRedirect('success');
+        Log::shouldNotHaveReceived('warning');
+
+        $profile->fresh()->update(['identity_token' => 'STATE']);
+        $this->get('instagram?code=TEST_CODE&state=STATE')->assertRedirect('success');
+        Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message) => str_contains($message, '2026-01-02'));
     }
 
     #[Test]
